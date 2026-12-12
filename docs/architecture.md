@@ -55,7 +55,7 @@ manuscript token generator calls, so the two cannot drift.
 
 | Module | Role |
 |---|---|
-| `manuscript_variables.py` | Loads `manuscript/config.yaml`, re-runs the same domain calls the mission makes, and returns the full token → string map (live count in `docs/_generated/COUNTS.md`; do not restate it here). May import `yaml`. |
+| `manuscript_variables.py` | Loads `docs/manuscript/config.yaml`, re-runs the same domain calls the mission makes, and returns the full token → string map (live count in `docs/_generated/COUNTS.md`; do not restate it here). May import `yaml`. |
 | `figures.py` | Renders the five concept figures with matplotlib into `output/figures/`. Every curve is evaluated from the domain math; figure defaults standing in for mission parameters are computed (see `_flagship_bottom_hours`), not pinned to literals. |
 
 ### scripts/
@@ -86,7 +86,7 @@ core and returns a provenanced `MissionOutcome` → `debrief(outcome)` summarise
 with standing lessons. `bond_api.protocol.run_mission` drives all five.
 `execute()` is byte-identical across runs; the only timestamp anywhere in the
 package is `GENERATION_TIMESTAMP`, and it is derived from the committed
-`paper.date` in `manuscript/config.yaml` rather than the clock, so regenerating
+`paper.date` in `docs/manuscript/config.yaml` rather than the clock, so regenerating
 the artifacts rewrites the same bytes without `--now`.
 
 ## Adding a new capability

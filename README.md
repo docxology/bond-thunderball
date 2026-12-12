@@ -53,7 +53,7 @@ Two further modules serve the manuscript rather than the mission:
 
 | Module | Role |
 |---|---|
-| `src/thunderball/manuscript_variables.py` | Computes every manuscript token from `manuscript/config.yaml` plus the same domain calls the mission makes |
+| `src/thunderball/manuscript_variables.py` | Computes every manuscript token from `docs/manuscript/config.yaml` plus the same domain calls the mission makes |
 | `src/thunderball/figures.py` | Renders the five concept figures into `output/figures/` |
 
 The six domain modules are stdlib-only and never import infrastructure or
@@ -128,7 +128,7 @@ generated output, and it is the only place a coverage number is quoted.
 - `scripts/` — thin mission CLIs (no math, no `sys.path` manipulation)
 - `tests/` — real-computation tests, no mocks: one file per concept plus
   mission, manuscript, figures, and subprocess smoke tests
-- `manuscript/` — the DISCO VOLANTE manuscript; every metric is a token
+- `docs/manuscript/` — the DISCO VOLANTE manuscript; every metric is a token
   computed from `config.yaml`
 - `docs/` — agent-facing rules ([index](docs/README.md))
 - `output/` — regenerable artifacts (git-ignored)
@@ -138,7 +138,7 @@ generated output, and it is the only place a coverage number is quoted.
 The dive model is representative, not a certified dive planner: air only, no
 gradient factors, no repetitive dives. The sonar model returns a range, not a
 probability of detection. See
-[`manuscript/07_scope_and_related_work.md`](manuscript/07_scope_and_related_work.md)
+[`docs/manuscript/07_scope_and_related_work.md`](docs/manuscript/07_scope_and_related_work.md)
 for the full boundary.
 
 Rendering this manuscript to a compiled PDF is the responsibility of the

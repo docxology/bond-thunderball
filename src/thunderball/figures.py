@@ -44,7 +44,7 @@ __all__ = [
 FIGURES_OUT = "output/figures"
 
 #: Flagship recovery-dive parameters used for figure defaults (cylinder litres,
-#: fill bar, SAC L/min, working depth m). Mirrors ``manuscript/config.yaml``.
+#: fill bar, SAC L/min, working depth m). Mirrors ``docs/manuscript/config.yaml``.
 FLAGSHIP_DIVE = (12.0, 207.0, 20.0, 40.0)
 
 

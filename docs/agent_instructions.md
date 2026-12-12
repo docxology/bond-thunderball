@@ -24,7 +24,7 @@ suite-level guardrails apply on top of everything here.
    types.
 2. **Deterministic.** Fixed seed (7); no untracked randomness; no wall-clock
    in generated artifacts. The only timestamp is `GENERATION_TIMESTAMP`, taken
-   from the committed `paper.date` in `manuscript/config.yaml`; `--now`
+   from the committed `paper.date` in `docs/manuscript/config.yaml`; `--now`
    overrides it but is never needed for byte-identical regeneration.
 3. **Thin orchestrators.** Business logic lives in `src/thunderball/`. Scripts
    shape argv, delegate, print, and return an exit code. They contain no math

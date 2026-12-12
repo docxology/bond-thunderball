@@ -1,7 +1,7 @@
 # Claim ledger — Thunderball (DISCO VOLANTE)
 # Registers sourced/derived numeric claims for evidence-registry validation.
 # All values are derived deterministically by src/ domain math over the
-# parameters in manuscript/config.yaml — none are hand-authored.
+# parameters in docs/manuscript/config.yaml — none are hand-authored.
 
 claims:
   - id: ndl_at_working_depth

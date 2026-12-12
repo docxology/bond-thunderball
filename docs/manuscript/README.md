@@ -4,7 +4,7 @@ This directory holds the DISCO VOLANTE manuscript. Repository-wide agent
 rules for this package live in `docs/agent_instructions.md`; this file covers
 manuscript-specific editing (tokens, figures, cross-references).
 
-## Files
+## Sections and sidecars
 
 | File | Role |
 |---|---|
@@ -45,3 +45,10 @@ hardcoded numbers.
 
 `scripts/z_generate_manuscript_variables.py` writes
 `output/data/manuscript_variables.json` and renders the figures.
+
+## Generated output and fixture roles
+
+`output/manuscript/` (when present) is the generated render target: the
+token-hydrated copies written by that script. It is git-ignored, regenerable
+output and never a source copy — edit the sections here, not there. This
+repository carries no `_template_resources/` or other fixture manuscript tree.

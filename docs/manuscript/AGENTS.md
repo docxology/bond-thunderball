@@ -1,6 +1,6 @@
 # AGENTS.md — manuscript/
 
-Repository-wide agent rules live in `../docs/agent_instructions.md`. This file
+Repository-wide agent rules live in `../agent_instructions.md`. This file
 covers manuscript-specific editing for the Thunderball (DISCO VOLANTE)
 package.
 

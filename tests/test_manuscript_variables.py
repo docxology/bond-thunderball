@@ -131,7 +131,7 @@ TOKEN_RE = re.compile(r"\{\{([A-Z_][A-Z0-9_]*)\}\}")
 
 def _tokens_referenced_in_prose() -> set[str]:
     """Every ``{{TOKEN}}`` referenced in the numbered manuscript sections."""
-    manuscript = PROJECT_ROOT / "manuscript"
+    manuscript = PROJECT_ROOT / "docs" / "manuscript"
     found: set[str] = set()
     for section in sorted(manuscript.glob("[0-9]*.md")):
         found.update(TOKEN_RE.findall(section.read_text(encoding="utf-8")))
@@ -158,14 +158,14 @@ def test_no_generated_token_is_orphaned() -> None:
 
 
 def test_config_relative_points_to_manuscript_config() -> None:
-    assert CONFIG_RELATIVE == Path("manuscript") / "config.yaml"
+    assert CONFIG_RELATIVE == Path("docs") / "manuscript" / "config.yaml"
 
 
 def test_load_mission_config_rejects_a_non_mapping_file(tmp_path) -> None:
     """A YAML file that parses to a list must raise, and the docstring's
     documented exception type must be the one actually raised."""
-    manuscript = tmp_path / "manuscript"
-    manuscript.mkdir()
+    manuscript = tmp_path / "docs" / "manuscript"
+    manuscript.mkdir(parents=True)
     (manuscript / "config.yaml").write_text("- not\n- a mapping\n", encoding="utf-8")
     with pytest.raises(TypeError, match="must contain a mapping"):
         load_mission_config(tmp_path)
@@ -246,7 +246,7 @@ def test_drift_token_is_taken_over_the_planned_bottom_time() -> None:
 def test_manuscript_token_gate_actually_scans_something() -> None:
     """Guard the guard: both directions of the cross-reference test are vacuous
     if no section file is read, no token is found, or nothing is generated."""
-    manuscript = PROJECT_ROOT / "manuscript"
+    manuscript = PROJECT_ROOT / "docs" / "manuscript"
     sections = sorted(manuscript.glob("[0-9]*.md"))
     assert len(sections) >= 9, [s.name for s in sections]
     found = _tokens_referenced_in_prose()

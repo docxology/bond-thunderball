@@ -22,8 +22,9 @@ background reading.
 | Package overview, concept mapping, quick start | `../README.md` |
 | Build/test/verify commands and the layer contract | `../AGENTS.md` |
 | Remaining work | `../TODO.md` |
-| Mission parameters and paper metadata | `../manuscript/config.yaml` |
-| Manuscript sections and bibliography | `../manuscript/` |
+| Mission parameters and paper metadata | `manuscript/config.yaml` |
+| Manuscript sections and bibliography | `manuscript/` |
+| Manuscript publication boundary | `manuscript/MANUSCRIPT_STATUS.md` |
 | Script conventions | `../scripts/AGENTS.md`, `../scripts/CONVENTIONS.md` |
 
 ## The one-paragraph version

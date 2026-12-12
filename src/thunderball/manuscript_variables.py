@@ -2,12 +2,12 @@
 
 Every ``{{TOKEN}}`` in the manuscript prose is generated here — never
 hand-authored in prose. Values come either straight from
-``manuscript/config.yaml`` or are derived deterministically by re-running the
+``docs/manuscript/config.yaml`` or are derived deterministically by re-running the
 pure domain modules over those parameters (the exact same computation the
 mission adapter performs), so the prose can never drift from the code.
 
 No value here is read from the wall clock. ``GENERATION_TIMESTAMP`` is derived
-from the committed ``paper.date`` in ``manuscript/config.yaml``, so
+from the committed ``paper.date`` in ``docs/manuscript/config.yaml``, so
 regenerating the persisted artifacts on a different day produces identical
 bytes. ``tests/test_regeneration_determinism.py`` runs the real generator CLI
 twice, more than a clock-tick apart, and compares the written bytes.
@@ -30,7 +30,7 @@ from .sonar_detection import detection_range_nm
 from .submersible_logistics import optimal_range_speed, range_nm
 
 #: Manuscript config path, relative to the project root.
-CONFIG_RELATIVE = Path("manuscript") / "config.yaml"
+CONFIG_RELATIVE = Path("docs") / "manuscript" / "config.yaml"
 
 
 def load_mission_config(project_root: str | Path | None = None) -> dict[str, Any]:
@@ -75,7 +75,7 @@ def generation_timestamp(paper: dict[str, Any], now: datetime | None = None) -> 
     """Render ``GENERATION_TIMESTAMP`` without ever reading the wall clock.
 
     The default comes from the committed ``paper.date`` in
-    ``manuscript/config.yaml`` — a fixed, version-controlled source — so the
+    ``docs/manuscript/config.yaml`` — a fixed, version-controlled source — so the
     persisted artifacts are byte-identical no matter when they are
     regenerated. ``now`` overrides it only when a caller pins an explicit
     value; nothing in this package passes the current time.
@@ -119,7 +119,7 @@ def generate_variables(
 
     Args:
         config: Pre-loaded config; defaults to :func:`load_mission_config`.
-        project_root: Root used to locate ``manuscript/config.yaml``.
+        project_root: Root used to locate ``docs/manuscript/config.yaml``.
         now: Explicit override for ``GENERATION_TIMESTAMP``. Omitted, the
             stamp comes from the committed ``paper.date``; the wall clock is
             never read, so the map is deterministic on any day.

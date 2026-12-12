@@ -55,8 +55,8 @@ _REQUIRED_IN_SCAN_SET = (
     "data/README.md",
     "docs/AGENTS.md",
     "docs/README.md",
-    "manuscript/AGENTS.md",
-    "manuscript/README.md",
+    "docs/manuscript/AGENTS.md",
+    "docs/manuscript/README.md",
     "scripts/AGENTS.md",
     "scripts/README.md",
     "src/AGENTS.md",
@@ -151,7 +151,7 @@ CITE_RE = re.compile(r"\[@([A-Za-z0-9_]+)\]")
 
 
 def _numbered_sections() -> list[Path]:
-    return sorted((PROJECT_ROOT / "manuscript").glob("[0-9]*.md"))
+    return sorted((PROJECT_ROOT / "docs" / "manuscript").glob("[0-9]*.md"))
 
 
 def test_manuscript_crossref_labels_resolve() -> None:
@@ -171,7 +171,7 @@ def test_manuscript_crossref_labels_resolve() -> None:
 
 def test_manuscript_citation_keys_resolve() -> None:
     """The done-when for V4: a citation key absent from references.bib fails."""
-    bib = (PROJECT_ROOT / "manuscript" / "references.bib").read_text(encoding="utf-8")
+    bib = (PROJECT_ROOT / "docs" / "manuscript" / "references.bib").read_text(encoding="utf-8")
     bib_keys = set(re.findall(r"@\w+\{([^,]+),", bib))
     cited: set[str] = set()
     for section in _numbered_sections():
