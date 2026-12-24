@@ -34,7 +34,7 @@ import infrastructure.
 
 Two further modules support the manuscript itself rather than the mission:
 `src/thunderball/manuscript_variables.py` computes every substituted token in
-this document from `manuscript/config.yaml` plus the same domain calls the
+this document from `docs/manuscript/config.yaml` plus the same domain calls the
 mission makes, and `src/thunderball/figures.py` renders the five concept
 figures. No numeric result in this prose is hand-authored.
 

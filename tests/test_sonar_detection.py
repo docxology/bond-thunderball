@@ -35,11 +35,17 @@ def test_thorp_absorption_rejects_nonpositive() -> None:
         thorp_absorption(-5.0)
 
 
-def test_transmission_loss_at_one_nm_is_spreading_only() -> None:
-    # 20 log10(1.852) — at 1 nm the absorption term is small and the
-    # spreading term dominates.
-    assert transmission_loss(1.0, 1.0) == pytest.approx(
-        20.0 * math.log10(1.852), abs=0.2
+def test_transmission_loss_at_one_nm_includes_the_1m_reference() -> None:
+    # 20 log10(R / 1 m) + absorption: at 1 nm, R = 1852 m, so the spreading
+    # term is 20 log10(1852) dB rather than 20 log10(1.852).
+    expected = 20.0 * math.log10(1852.0) + thorp_absorption(1.0) * 1.852
+    assert transmission_loss(1.0, 1.0) == pytest.approx(expected, abs=1e-6)
+
+
+def test_transmission_loss_at_one_metre_is_absorption_only() -> None:
+    one_metre_nm = 1.0 / (1.852 * 1000.0)
+    assert transmission_loss(one_metre_nm, 1.0) == pytest.approx(
+        thorp_absorption(1.0) * 0.001, abs=1e-4
     )
 
 
@@ -71,8 +77,9 @@ def test_signal_excess_decreases_with_range() -> None:
 
 
 def test_detection_range_between_edges() -> None:
+    # Flagship budget (80 dB) with the 1 m spreading reference: ~2.7 nm.
     r = detection_range_nm(150.0, 75.0, 15.0, 10.0, 10.0, 120.0)
-    assert 15.0 < r < 40.0
+    assert 2.0 < r < 4.0
 
 
 def test_detection_range_improves_with_source_level() -> None:
@@ -125,7 +132,7 @@ def test_detection_verdict_both_branches() -> None:
 
 
 def test_assess_detection_canonical() -> None:
-    result = assess_detection(150.0, 75.0, 15.0, 10.0, range_nm=10.0)
+    result = assess_detection(150.0, 75.0, 15.0, 10.0, range_nm=1.0)
     assert result.verdict == "detected"
     assert result.signal_excess_db > 0.0
     assert result.range_nm > 0.0

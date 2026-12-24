@@ -3,7 +3,7 @@
 `src/thunderball/` is the installable package: the domain mathematics of the *Thunderball* (1965)
 mission — codename **DIS VOLANTE** — plus the three modules that turn it into manuscript tokens and
 figures. Every other directory either calls into it (`scripts/`), describes it (`docs/`,
-`manuscript/`) or tests it (`tests/`).
+including `docs/manuscript/`) or tests it (`tests/`).
 
 ## The six capabilities
 
@@ -24,7 +24,7 @@ Three modules sit around them:
   `MissionProvider` (`PROVIDER`, `GADGETS`, `_register_film_gadgets`) and holds no mathematics of its
   own.
 - `manuscript_variables.py` — hydrates the manuscript's `{{TOKEN}}` variables from
-  `manuscript/config.yaml` and the demo inputs, through the domain core.
+  `docs/manuscript/config.yaml` and the demo inputs, through the domain core.
 - `figures.py` — renders the five concept figures into `output/figures/`.
 
 ## How to read it
@@ -39,7 +39,7 @@ implement.
   `infrastructure.*` nor `bond_api`. A subprocess probe in `tests/test_scripts_smoke.py` fails if one
   of them starts to.
 - **Determinism is structural.** Seed 7, no wall-clock, and the only timestamp
-  (`GENERATION_TIMESTAMP`) comes from the committed `paper.date` in `manuscript/config.yaml`, so
+  (`GENERATION_TIMESTAMP`) comes from the committed `paper.date` in `docs/manuscript/config.yaml`, so
   regeneration is byte-identical with no flag.
 - **One home per formula.** `mission.execute()` and `generate_variables()` both route the dive numbers
   through `plan_dive`, so the manuscript cannot drift from the mission.
@@ -47,7 +47,7 @@ implement.
 
 ## What is not here
 
-No tests (`tests/`), no command-line entry points (`scripts/`), no prose (`manuscript/`, `docs/`).
+No tests (`tests/`), no command-line entry points (`scripts/`), no prose (`docs/`, including `docs/manuscript/`).
 The full layer contract and the verification recipe are in [the root guide](../AGENTS.md); the
 module-by-module design is in [`docs/architecture.md`](../docs/architecture.md). Neither is restated
 here.

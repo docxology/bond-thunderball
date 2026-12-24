@@ -1,7 +1,7 @@
 # Discussion and Uncertainty {#sec:discussion}
 
 Every number in @sec:results is the deterministic output of a closed-form or
-bounded-iteration model over explicit parameters in `manuscript/config.yaml`.
+bounded-iteration model over explicit parameters in `docs/manuscript/config.yaml`.
 That determinism gives the package its reproducibility, but it also means the
 precision of a token — two or three decimal places — is **not** accuracy. Each
 of the six models rests on idealising assumptions, and where those assumptions

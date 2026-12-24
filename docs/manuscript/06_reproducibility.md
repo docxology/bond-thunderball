@@ -5,7 +5,7 @@ DISCO VOLANTE is deterministic by construction:
 * **Fixed seed** — no random draws anywhere; results are pure functions of the
   config parameters.
 * **No wall-clock dependence** — `GENERATION_TIMESTAMP` is the only timestamp,
-  and it is read from the committed `paper.date` in `manuscript/config.yaml`,
+  and it is read from the committed `paper.date` in `docs/manuscript/config.yaml`,
   never from the clock. Regenerating the artifacts on any later day rewrites
   the same bytes with no flag; `--now` exists only to pin a different value
   deliberately. The one environment-derived token is `PYTHON_VERSION`, so the

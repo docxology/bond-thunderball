@@ -69,6 +69,9 @@ class DivePlan:
         deco_stops: Decompression schedule for the flown profile, deepest first.
         within_air: ``True`` when the gas budget was not the binding limit.
         within_ndl: ``True`` when decompression was not the binding limit.
+        reserve_fraction: Gas fraction held back as reserve (``0..1``), so
+            :meth:`binding_constraint` recomputes the same air limit that
+            :func:`plan_dive` used.
     """
 
     depth_m: float
@@ -79,6 +82,7 @@ class DivePlan:
     deco_stops: tuple[DecoStop, ...] = field(default_factory=tuple)
     within_air: bool = True
     within_ndl: bool = True
+    reserve_fraction: float = 0.0
 
     def bottom_gas_required_l(self) -> float:
         """Gas consumed on the bottom (litres): ``SAC * P_amb(depth) * time``."""
@@ -112,7 +116,10 @@ class DivePlan:
         if not self.within_ndl:
             return "deco"
         air_minutes = bottom_time_from_air(
-            self.air_volume_l, self.sac_rate_lmin, self.depth_m
+            self.air_volume_l,
+            self.sac_rate_lmin,
+            self.depth_m,
+            reserve_fraction=self.reserve_fraction,
         )
         if self.bottom_minutes >= min(air_minutes, self.ndl_minutes):
             return "air" if air_minutes <= self.ndl_minutes else "deco"
@@ -324,8 +331,13 @@ class BuhlmannModel:
         surface-saturated diver), so the guard exists for subclasses that
         override ``a_coeff``/``b_coeff`` with a stricter table.
 
-        The limit is located by 60 rounds of bisection on bottom minutes over
-        ``[0, 600]``, so the result is deterministic to well under a second.
+        A shallow dive can have no finite no-decompression limit: when the
+        alveolar equilibrium pressure at ``depth_m`` sits at or below every
+        compartment's surface M-value, the tissue never crosses the limit and
+        this returns ``math.inf``. Otherwise the limit is located by 60 rounds
+        of bisection over a window grown from ``[0, 600]`` until it brackets
+        the crossing, so it is deterministic to well under a second and is not
+        silently capped at 600 minutes.
         """
         _require_positive(depth_m, "depth_m")
         p_amb = ambient_pressure(depth_m, surface_pressure)
@@ -347,7 +359,13 @@ class BuhlmannModel:
 
         if not in_limit(0.0):
             return 0.0
+        if all(p_alv <= mvalue for mvalue in mvalues):
+            return math.inf
         lo, hi = 0.0, 600.0
+        while in_limit(hi):
+            hi *= 2.0
+            if hi > 1e9:
+                return math.inf
         for _ in range(60):
             mid = 0.5 * (lo + hi)
             if in_limit(mid):
@@ -405,46 +423,112 @@ def plan_decompression(
     max_depth = max(d for d, _ in profile)
     tissues = model.tissue_pressures_after_profile(list(profile), surface_pressure)
 
+    def violation(values: list[float], p_amb: float) -> float:
+        """Largest amount (bar) by which ``values`` exceed their M-values."""
+        mvalues = [
+            buhlmann_mvalue(p_amb, a, b) for a, b in zip(model.a_coeff, model.b_coeff)
+        ]
+        return max((t - m for t, m in zip(values, mvalues) if t > m), default=0.0)
+
+    def ascend(values: list[float], from_depth: float, to_depth: float) -> list[float]:
+        """Apply the time-dependent tissue loading over an ascent."""
+        if ascent_rate_m_min <= 0.0:
+            return values
+        dt = (from_depth - to_depth) / ascent_rate_m_min
+        p_alv_here = alveolar_pressure(
+            ambient_pressure(from_depth, surface_pressure),
+            model.f_n2,
+            model.water_vapour,
+        )
+        return [
+            tissue_pressure_after(t, p_alv_here, ht, dt)
+            for t, ht in zip(values, model.half_time)
+        ]
+
+    def offgas(values: list[float], depth_m: float, minutes: float) -> list[float]:
+        """Hold at ``depth_m`` for ``minutes``, off-gassing toward alveolar."""
+        p_alv = alveolar_pressure(
+            ambient_pressure(depth_m, surface_pressure),
+            model.f_n2,
+            model.water_vapour,
+        )
+        return [
+            tissue_pressure_after(t, p_alv, ht, minutes)
+            for t, ht in zip(values, model.half_time)
+        ]
+
     stops: list[DecoStop] = []
     current_depth = max_depth
-    while current_depth > 0.0:
-        next_depth = max(0.0, current_depth - stop_interval_m)
-        # Ascent to the next stop at the configured rate (time-dependent loading).
-        if ascent_rate_m_min > 0.0:
-            dt = (current_depth - next_depth) / ascent_rate_m_min
-            p_alv_here = alveolar_pressure(
-                ambient_pressure(current_depth, surface_pressure),
-                model.f_n2,
-                model.water_vapour,
-            )
-            tissues = [
-                tissue_pressure_after(t, p_alv_here, ht, dt)
-                for t, ht in zip(tissues, model.half_time)
-            ]
-
-        # Hold at `next_depth` until the controlling tissue meets its M-value.
-        # The loop is bounded by ``max_stop_min``: if a stop depth cannot clear
-        # the tissue (M-value below the off-gas target), we ascend past it rather
-        # than hang, keeping the planner total and deterministic.
-        hold = 0.0
+    # Candidate stops are anchored at the surface (3 m, 6 m, 9 m, ...) rather
+    # than at the bottom depth, so a 40 m dive stops at 39, 36, ..., 3 m and
+    # never at an odd 1 m or 4 m.
+    deepest_grid = math.floor(max_depth / stop_interval_m) * stop_interval_m
+    if deepest_grid >= max_depth:
+        deepest_grid -= stop_interval_m
+    grid_steps = round(deepest_grid / stop_interval_m)
+    for step in range(grid_steps, 0, -1):
+        next_depth = step * stop_interval_m
+        tissues = ascend(tissues, current_depth, next_depth)
+        # Hold at the candidate stop until every tissue is within its M-value
+        # at that stop depth.
         p_amb = ambient_pressure(next_depth, surface_pressure)
-        p_alv = alveolar_pressure(p_amb, model.f_n2, model.water_vapour)
-        while hold < max_stop_min and next_depth > 0.0:
-            mvalues = [
-                buhlmann_mvalue(p_amb, a, b)
-                for a, b in zip(model.a_coeff, model.b_coeff)
-            ]
-            over = max((t - m for t, m in zip(tissues, mvalues) if t > m), default=0.0)
-            if over <= 0.0:
-                break
-            tissues = [
-                tissue_pressure_after(t, p_alv, ht, 1.0)
-                for t, ht in zip(tissues, model.half_time)
-            ]
+        hold = 0.0
+        while hold < max_stop_min and violation(tissues, p_amb) > 0.0:
+            tissues = offgas(tissues, next_depth, 1.0)
             hold += 1.0
-        if hold > 0.0 and next_depth > 0.0:
+        if hold > 0.0:
             stops.append(DecoStop(depth_m=round(next_depth, 1), minutes=hold))
         current_depth = next_depth
+
+    # The surface is the final "stop": hold at the shallowest depth until a
+    # direct ascent to 0 m leaves every compartment within its *surface*
+    # M-value. Checking only the stop depth is the bug that let a diver leave
+    # the last stop at M(P_stop) and surface above M(P_surface).
+    surface_hold = 0.0
+    while surface_hold < max_stop_min:
+        surfacing = ascend(tissues, current_depth, 0.0)
+        if violation(surfacing, surface_pressure) <= 0.0:
+            break
+        tissues = offgas(tissues, current_depth, 1.0)
+        surface_hold += 1.0
+    if surface_hold > 0.0 and current_depth > 0.0:
+        if stops and stops[-1].depth_m == round(current_depth, 1):
+            prior = stops[-1]
+            stops[-1] = DecoStop(
+                depth_m=prior.depth_m, minutes=prior.minutes + surface_hold
+            )
+        else:
+            stops.append(
+                DecoStop(depth_m=round(current_depth, 1), minutes=surface_hold)
+            )
+
+    if stops:
+        # Re-simulate the emitted schedule stop-to-stop — the way a caller
+        # replays it — and top up the shallowest stop if that replay would
+        # still surface above the surface M-value.
+        replay = model.tissue_pressures_after_profile(list(profile), surface_pressure)
+        replay_depth = max_depth
+        for stop in stops[:-1]:
+            replay = ascend(replay, replay_depth, stop.depth_m)
+            replay = offgas(replay, stop.depth_m, stop.minutes)
+            replay_depth = stop.depth_m
+        shallowest = stops[-1]
+        replay = ascend(replay, replay_depth, shallowest.depth_m)
+        replay = offgas(replay, shallowest.depth_m, shallowest.minutes)
+        extra = 0.0
+        while extra < max_stop_min:
+            if (
+                violation(ascend(replay, shallowest.depth_m, 0.0), surface_pressure)
+                <= 0.0
+            ):
+                break
+            replay = offgas(replay, shallowest.depth_m, 1.0)
+            extra += 1.0
+        if extra > 0.0:
+            stops[-1] = DecoStop(
+                depth_m=shallowest.depth_m,
+                minutes=shallowest.minutes + extra,
+            )
 
     return tuple(stops)
 
@@ -518,4 +602,5 @@ def plan_dive(
         deco_stops=stops,
         within_air=bottom_minutes <= air_minutes,
         within_ndl=bottom_minutes <= ndl,
+        reserve_fraction=reserve_fraction,
     )

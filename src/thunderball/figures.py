@@ -17,6 +17,7 @@ domain math; there is no randomness.
 from __future__ import annotations
 
 import os
+from typing import Any
 
 import matplotlib
 
@@ -28,6 +29,7 @@ import numpy as np
 from .convoy_integrity import coverage_fraction, is_bearing_covered
 from .current_navigation import drift_vector
 from .dive_planner import BuhlmannModel, compute_ndl, plan_dive
+from .manuscript_variables import load_mission_config
 from .sonar_detection import transmission_loss
 from .submersible_logistics import range_nm
 
@@ -51,6 +53,19 @@ FLAGSHIP_DIVE = (12.0, 207.0, 20.0, 40.0)
 def _out_path(figures_out: str, name: str) -> str:
     os.makedirs(figures_out, exist_ok=True)
     return os.path.join(figures_out, name)
+
+
+def _resolve_config(config: dict[str, Any] | None) -> dict[str, Any]:
+    return config if config is not None else load_mission_config()
+
+
+def _section(config: dict[str, Any] | None, name: str) -> dict[str, Any]:
+    """Return the ``mission.<name>`` mapping from ``config`` (or the file)."""
+    mission = _resolve_config(config).get("mission")
+    section = mission.get(name) if isinstance(mission, dict) else None
+    if not isinstance(section, dict):
+        raise TypeError(f"config.yaml mission.{name} section must be a mapping")
+    return section
 
 
 def _flagship_bottom_hours() -> float:
@@ -93,10 +108,14 @@ def plot_ndl_curve(
 
 def plot_convoy_screen(
     bearings: tuple[float, ...],
-    half_angle_deg: float = 30.0,
+    half_angle_deg: float | None = None,
     figures_out: str = FIGURES_OUT,
+    config: dict[str, Any] | None = None,
 ) -> str:
     """Render a polar escort-screen coverage rosette for a set of bearings.
+
+    ``half_angle_deg`` defaults to the manuscript config's
+    ``mission.screen.half_angle_deg``.
 
     Each of 360 sample bearings is tested against the *actual* screen with
     :func:`~thunderball.convoy_integrity.is_bearing_covered`, so the filled
@@ -105,6 +124,8 @@ def plot_convoy_screen(
     draws an unbroken ring, which is the correct picture of full coverage.
     Escort bearings are marked on the rim.
     """
+    if half_angle_deg is None:
+        half_angle_deg = float(_section(config, "screen")["half_angle_deg"])
     fig, ax = plt.subplots(figsize=(5.0, 5.0), subplot_kw={"projection": "polar"})
     samples = np.linspace(0.0, 360.0, 360, endpoint=False)
     radii = np.array(
@@ -179,15 +200,33 @@ def plot_submersible_range(
 
 
 def plot_transmission_loss(
-    f_khz: float = 10.0,
-    sl_db: float = 150.0,
-    nl_db: float = 75.0,
-    di_db: float = 15.0,
-    dt_db: float = 10.0,
+    f_khz: float | None = None,
+    sl_db: float | None = None,
+    nl_db: float | None = None,
+    di_db: float | None = None,
+    dt_db: float | None = None,
     figures_out: str = FIGURES_OUT,
+    config: dict[str, Any] | None = None,
 ) -> str:
     """Render passive-sonar transmission loss vs. range with the detection
-    threshold marked (the crossing is the detection range)."""
+    threshold marked (the crossing is the detection range).
+
+    Omitted sonar parameters default to ``mission.sonar`` in the manuscript
+    config, so the threshold line tracks the same scenario as the tokens.
+    """
+    if (
+        f_khz is None
+        or sl_db is None
+        or nl_db is None
+        or di_db is None
+        or dt_db is None
+    ):
+        sonar = _section(config, "sonar")
+        f_khz = float(sonar["f_khz"]) if f_khz is None else f_khz
+        sl_db = float(sonar["sl_db"]) if sl_db is None else sl_db
+        nl_db = float(sonar["nl_db"]) if nl_db is None else nl_db
+        di_db = float(sonar["di_db"]) if di_db is None else di_db
+        dt_db = float(sonar["dt_db"]) if dt_db is None else dt_db
     ranges = np.linspace(1.0, 60.0, 200)
     tls = np.array([transmission_loss(float(r), f_khz) for r in ranges])
     budget = sl_db - (nl_db - di_db) - dt_db
@@ -208,18 +247,28 @@ def plot_transmission_loss(
 
 
 def plot_drift_geometry(
-    set_deg: float = 90.0,
-    drift_knots: float = 0.8,
+    set_deg: float | None = None,
+    drift_knots: float | None = None,
     duration_h: float | None = None,
     figures_out: str = FIGURES_OUT,
+    config: dict[str, Any] | None = None,
 ) -> str:
     """Render the set-and-drift geometry over the dive's planned bottom time.
 
-    ``duration_h`` defaults to the flagship profile's planned bottom time —
-    ``min(air limit, NDL)`` from ``plan_dive`` — computed from the domain core
-    rather than pinned to a literal, so the figure moves when the dive
-    parameters move.
+    ``set_deg`` and ``drift_knots`` default to ``mission.navigation`` in the
+    manuscript config. ``duration_h`` defaults to the flagship profile's
+    planned bottom time — ``min(air limit, NDL)`` from ``plan_dive`` —
+    computed from the domain core rather than pinned to a literal, so the
+    figure moves when the dive parameters move.
     """
+    if set_deg is None or drift_knots is None:
+        navigation = _section(config, "navigation")
+        set_deg = float(navigation["current_set_deg"]) if set_deg is None else set_deg
+        drift_knots = (
+            float(navigation["current_drift_knots"])
+            if drift_knots is None
+            else drift_knots
+        )
     if duration_h is None:
         duration_h = _flagship_bottom_hours()
     cur_e, cur_n = drift_vector(set_deg, drift_knots)
@@ -256,22 +305,66 @@ def plot_drift_geometry(
 
 
 def render_all_figures(
-    bearings: tuple[float, ...] = (0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0),
-    half_angle_deg: float = 30.0,
-    energy_kwh: float = 400.0,
-    drag_coeff: float = 0.035,
-    hotel_kw: float = 2.0,
-    f_khz: float = 10.0,
+    bearings: tuple[float, ...] | None = None,
+    half_angle_deg: float | None = None,
+    energy_kwh: float | None = None,
+    drag_coeff: float | None = None,
+    hotel_kw: float | None = None,
+    f_khz: float | None = None,
     figures_out: str = FIGURES_OUT,
+    config: dict[str, Any] | None = None,
 ) -> list[str]:
-    """Render every concept figure and return the list of written paths."""
+    """Render every concept figure and return the list of written paths.
+
+    Omitted parameters are read from ``docs/manuscript/config.yaml`` so the
+    published figures track the same mission parameters as the manuscript
+    tokens. Pass ``config`` to render an alternative parameter set.
+    """
+    cfg = _resolve_config(config)
+    screen = _section(cfg, "screen")
+    submersible = _section(cfg, "submersible")
+    sonar = _section(cfg, "sonar")
+    navigation = _section(cfg, "navigation")
+    resolved_bearings = (
+        bearings
+        if bearings is not None
+        else tuple(float(b) for b in screen["escort_bearings"])
+    )
+    resolved_half_angle = (
+        half_angle_deg
+        if half_angle_deg is not None
+        else float(screen["half_angle_deg"])
+    )
+    resolved_energy = (
+        energy_kwh if energy_kwh is not None else float(submersible["energy_kwh"])
+    )
+    resolved_drag = (
+        drag_coeff if drag_coeff is not None else float(submersible["drag_coeff"])
+    )
+    resolved_hotel = (
+        hotel_kw if hotel_kw is not None else float(submersible["hotel_kw"])
+    )
+    resolved_f = f_khz if f_khz is not None else float(sonar["f_khz"])
     paths = [
         plot_ndl_curve(figures_out=figures_out),
-        plot_convoy_screen(bearings, half_angle_deg, figures_out=figures_out),
-        plot_submersible_range(
-            energy_kwh, drag_coeff, hotel_kw, figures_out=figures_out
+        plot_convoy_screen(
+            resolved_bearings, resolved_half_angle, figures_out=figures_out
         ),
-        plot_transmission_loss(f_khz=f_khz, figures_out=figures_out),
-        plot_drift_geometry(figures_out=figures_out),
+        plot_submersible_range(
+            resolved_energy, resolved_drag, resolved_hotel, figures_out=figures_out
+        ),
+        plot_transmission_loss(
+            f_khz=resolved_f,
+            sl_db=float(sonar["sl_db"]),
+            nl_db=float(sonar["nl_db"]),
+            di_db=float(sonar["di_db"]),
+            dt_db=float(sonar["dt_db"]),
+            figures_out=figures_out,
+        ),
+        plot_drift_geometry(
+            set_deg=float(navigation["current_set_deg"]),
+            drift_knots=float(navigation["current_drift_knots"]),
+            figures_out=figures_out,
+        ),
     ]
     return paths

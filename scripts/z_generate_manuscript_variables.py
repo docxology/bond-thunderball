@@ -7,7 +7,7 @@ Supports ``--allow-draft`` (unused fallback kept for CLI parity with the
 BOND suite convention) and ``--now`` to override ``GENERATION_TIMESTAMP``.
 
 Regeneration is byte-identical without any flag: the stamp defaults to the
-committed ``paper.date`` in ``manuscript/config.yaml``, not to the clock.
+committed ``paper.date`` in ``docs/manuscript/config.yaml``, not to the clock.
 """
 
 from __future__ import annotations
