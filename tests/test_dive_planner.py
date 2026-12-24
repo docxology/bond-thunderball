@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from thunderball.dive_planner import (
@@ -319,3 +321,86 @@ def test_binding_constraint_reports_deco_when_only_the_ndl_is_exceeded() -> None
     assert plan.within_ndl is False
     assert plan.binding_constraint() == "deco"
     assert plan.deco_stops != ()
+
+
+def test_binding_constraint_honours_the_planned_reserve_fraction() -> None:
+    """Regression: a reserve-limited dive must report ``air``, not ``none``."""
+    full = plan_dive(
+        depth_m=10.0,
+        cylinder_capacity_l=12.0,
+        fill_pressure_bar=207.0,
+        sac_rate_lmin=20.0,
+    )
+    reserved = plan_dive(
+        depth_m=10.0,
+        cylinder_capacity_l=12.0,
+        fill_pressure_bar=207.0,
+        sac_rate_lmin=20.0,
+        reserve_fraction=0.5,
+    )
+    assert full.binding_constraint() == "air"
+    assert reserved.bottom_minutes == pytest.approx(0.5 * full.bottom_minutes)
+    assert reserved.reserve_fraction == 0.5
+    assert reserved.binding_constraint() == "air"
+
+
+def test_planned_decompression_surfaces_within_the_surface_mvalues() -> None:
+    """Regression: replaying the returned schedule must leave every compartment
+    at or below its surface M-value on arrival at 0 m."""
+    model = BuhlmannModel()
+    for profile in ([(40.0, 15.0)], [(30.0, 100.0)], [(25.0, 120.0)]):
+        stops = plan_decompression(profile, model=model)
+        assert stops
+        assert all(stop.depth_m % 3.0 == 0.0 for stop in stops)
+        depth = max(d for d, _ in profile)
+        tissues = model.tissue_pressures_after_profile(list(profile))
+        for stop in stops:
+            p_alv = alveolar_pressure(ambient_pressure(depth))
+            tissues = [
+                tissue_pressure_after(t, p_alv, ht, (depth - stop.depth_m) / 9.0)
+                for t, ht in zip(tissues, model.half_time)
+            ]
+            p_alv = alveolar_pressure(ambient_pressure(stop.depth_m))
+            tissues = [
+                tissue_pressure_after(t, p_alv, ht, stop.minutes)
+                for t, ht in zip(tissues, model.half_time)
+            ]
+            depth = stop.depth_m
+        p_alv = alveolar_pressure(ambient_pressure(depth))
+        tissues = [
+            tissue_pressure_after(t, p_alv, ht, depth / 9.0)
+            for t, ht in zip(tissues, model.half_time)
+        ]
+        surface_mvalues = [
+            buhlmann_mvalue(1.013, a, b) for a, b in zip(model.a_coeff, model.b_coeff)
+        ]
+        assert all(t <= m for t, m in zip(tissues, surface_mvalues))
+
+
+def test_shallow_ndl_is_unbounded_instead_of_capped() -> None:
+    """Regression: at 3-5 m the alveolar equilibrium never reaches the surface
+    M-value, so the no-stop limit is infinite rather than a fabricated 600."""
+    assert compute_ndl(3.0) == math.inf
+    assert compute_ndl(5.0) == math.inf
+    assert math.isinf(compute_ndl(3.0))
+
+
+def test_shallow_ndl_grows_past_the_old_600_minute_window() -> None:
+    """Regression: at 8 m the true ZH-L16A limit is far beyond 600 minutes."""
+    shallow = compute_ndl(8.0)
+    assert 1000.0 < shallow < 2000.0
+    # Deep bands remain the published no-stop range.
+    assert 7.0 < compute_ndl(40.0) < 12.0
+
+
+def test_plan_dive_handles_an_unbounded_ndl() -> None:
+    """A shallow working dive is air-bound, not deco-bound, with infinite NDL."""
+    plan = plan_dive(
+        depth_m=5.0,
+        cylinder_capacity_l=12.0,
+        fill_pressure_bar=207.0,
+        sac_rate_lmin=20.0,
+    )
+    assert math.isinf(plan.ndl_minutes)
+    assert plan.binding_constraint() == "air"
+    assert plan.within_ndl is True

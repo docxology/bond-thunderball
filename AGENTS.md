@@ -50,7 +50,7 @@ Plus `manuscript_variables.py` (live token count — see `docs/_generated/COUNTS
   `@patch` / `create_autospec`).
 - **Deterministic**: fixed seed 7, no untracked RNG, no wall-clock anywhere
   in generated artifacts. `GENERATION_TIMESTAMP` is the only timestamp and it
-  comes from the committed `paper.date` in `manuscript/config.yaml`, so
+  comes from the committed `paper.date` in `docs/manuscript/config.yaml`, so
   regeneration is byte-identical with no flag; `--now` only pins a different
   value on purpose. Bound by `tests/test_regeneration_determinism.py`.
 - **Coverage ≥ 90%** line + branch on `src/`.
@@ -105,7 +105,7 @@ after any test change; do not quote a coverage number anywhere else.
 ## Manuscript protocol
 
 Manuscript tokens are computed by `src/thunderball/manuscript_variables.py`
-from `manuscript/config.yaml` and the domain math — never hand-authored in
+from `docs/manuscript/config.yaml` and the domain math — never hand-authored in
 prose. Add a token in `generate_variables()` **and** reference it in a numbered
 section: `tests/test_manuscript_variables.py` checks the cross-reference in
 both directions (`test_all_manuscript_tokens_are_generated` forward,

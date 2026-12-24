@@ -1,6 +1,6 @@
 # Experimental Setup {#sec:setup}
 
-All parameters are declared in `manuscript/config.yaml` and loaded by
+All parameters are declared in `docs/manuscript/config.yaml` and loaded by
 `src/thunderball/manuscript_variables.py`; no numeric result is hand-authored
 in prose.
 

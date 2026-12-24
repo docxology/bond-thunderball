@@ -62,11 +62,17 @@ def thorp_absorption(f_khz: float) -> float:
 
 
 def transmission_loss(range_nm: float, f_khz: float) -> float:
-    """Spherical-spreading + absorption loss (dB) at ``range_nm`` (nm)."""
+    """Spherical-spreading + absorption loss (dB) at ``range_nm`` (nm).
+
+    The passive-sonar equation expresses source levels in dB re 1 µPa at
+    **1 m**, so spherical spreading is ``20*log10(R / 1 m)`` — the range is
+    converted to metres before the logarithm (a 60 dB reference at 1 km).
+    """
     _require_positive(range_nm, "range_nm")
     _require_positive(f_khz, "f_khz")
     r_km = range_nm * KM_PER_NM
-    return float(20.0 * math.log10(r_km) + thorp_absorption(f_khz) * r_km)
+    r_m = r_km * 1000.0
+    return float(20.0 * math.log10(r_m) + thorp_absorption(f_khz) * r_km)
 
 
 def signal_excess(

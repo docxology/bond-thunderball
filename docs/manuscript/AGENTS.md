@@ -1,4 +1,4 @@
-# AGENTS.md — manuscript/
+# AGENTS.md — docs/manuscript/
 
 Repository-wide agent rules live in `../agent_instructions.md`. This file
 covers manuscript-specific editing for the Thunderball (DISCO VOLANTE)
@@ -11,7 +11,7 @@ package.
    `src/thunderball/manuscript_variables.py::generate_variables()`.
 3. The live cross-reference test
    `tests/test_manuscript_variables.py::test_all_manuscript_tokens_are_generated`
-   scans `manuscript/[0-9]*.md` and fails if any `{{TOKEN}}` lacks a generated
+   scans `docs/manuscript/[0-9]*.md` and fails if any `{{TOKEN}}` lacks a generated
    value. Reference/guide files (README.md, AGENTS.md, SYNTAX.md) legitimately
    contain literal `{{TOKEN}}` placeholders and are excluded from the scan.
    The reverse direction is enforced by

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -148,8 +149,8 @@ def test_transmission_loss_depends_on_frequency(tmp_path) -> None:
 
 def test_figures_flagship_dive_binds_to_config(tmp_path) -> None:
     """Cross-module drift guard: figures.py's default flagship dive tuple must
-    agree with manuscript/config.yaml and with the manuscript's planned bottom
-    time, so the drift figure cannot silently move off the manuscript."""
+    agree with docs/manuscript/config.yaml and with the manuscript's planned
+    bottom time, so the drift figure cannot silently move off the manuscript."""
     from thunderball.dive_planner import plan_dive
     from thunderball.figures import FLAGSHIP_DIVE, _flagship_bottom_hours
     from thunderball.manuscript_variables import generate_variables, load_mission_config
@@ -174,3 +175,93 @@ def test_figures_flagship_dive_binds_to_config(tmp_path) -> None:
     assert _flagship_bottom_hours() == pytest.approx(
         float(variables["RESULT_DIVE_BOTTOM_MIN"]) / 60.0, abs=5e-3
     )
+
+
+def _modified_config() -> dict[str, Any]:
+    from copy import deepcopy
+
+    from thunderball.manuscript_variables import load_mission_config
+
+    root = Path(__file__).resolve().parent.parent
+    config = deepcopy(load_mission_config(root))
+    config["mission"]["screen"]["escort_bearings"] = [0, 60, 120, 180, 240, 300]
+    config["mission"]["screen"]["half_angle_deg"] = 20.0
+    config["mission"]["submersible"]["energy_kwh"] = 200.0
+    config["mission"]["sonar"]["f_khz"] = 5.0
+    config["mission"]["sonar"]["sl_db"] = 140.0
+    config["mission"]["navigation"]["current_set_deg"] = 10.0
+    return config
+
+
+def test_render_all_figures_defaults_follow_config(tmp_path) -> None:
+    """Regression: screen, submersible, sonar, and navigation figure inputs
+    must come from docs/manuscript/config.yaml, not hardcoded copies."""
+    from thunderball.manuscript_variables import load_mission_config
+
+    root = Path(__file__).resolve().parent.parent
+    base_config = load_mission_config(root)
+    base_paths = render_all_figures(
+        figures_out=str(tmp_path / "base"), config=base_config
+    )
+    changed_paths = render_all_figures(
+        figures_out=str(tmp_path / "changed"), config=_modified_config()
+    )
+    # Convoy screen, submersible range, transmission loss, drift geometry.
+    for index in (1, 2, 3, 4):
+        assert (
+            Path(base_paths[index]).read_bytes()
+            != Path(changed_paths[index]).read_bytes()
+        )
+
+
+def test_plot_convoy_screen_default_half_angle_follows_config(tmp_path) -> None:
+    from copy import deepcopy
+
+    from thunderball.manuscript_variables import load_mission_config
+
+    root = Path(__file__).resolve().parent.parent
+    base = deepcopy(load_mission_config(root))
+    changed = deepcopy(base)
+    changed["mission"]["screen"]["half_angle_deg"] = 10.0
+    first = plot_convoy_screen(
+        (0.0, 45.0, 90.0), figures_out=str(tmp_path / "base"), config=base
+    )
+    second = plot_convoy_screen(
+        (0.0, 45.0, 90.0), figures_out=str(tmp_path / "changed"), config=changed
+    )
+    assert Path(first).read_bytes() != Path(second).read_bytes()
+
+
+def test_plot_transmission_loss_defaults_follow_config(tmp_path) -> None:
+    from copy import deepcopy
+
+    from thunderball.manuscript_variables import load_mission_config
+
+    root = Path(__file__).resolve().parent.parent
+    base = deepcopy(load_mission_config(root))
+    changed = deepcopy(base)
+    changed["mission"]["sonar"]["sl_db"] = 120.0
+    first = plot_transmission_loss(figures_out=str(tmp_path / "base"), config=base)
+    second = plot_transmission_loss(
+        figures_out=str(tmp_path / "changed"), config=changed
+    )
+    assert Path(first).read_bytes() != Path(second).read_bytes()
+
+
+def test_plot_drift_geometry_defaults_follow_config(tmp_path) -> None:
+    from copy import deepcopy
+
+    from thunderball.manuscript_variables import load_mission_config
+
+    root = Path(__file__).resolve().parent.parent
+    base = deepcopy(load_mission_config(root))
+    changed = deepcopy(base)
+    changed["mission"]["navigation"]["current_set_deg"] = 10.0
+    first = plot_drift_geometry(figures_out=str(tmp_path / "base"), config=base)
+    second = plot_drift_geometry(figures_out=str(tmp_path / "changed"), config=changed)
+    assert Path(first).read_bytes() != Path(second).read_bytes()
+
+
+def test_render_all_figures_rejects_a_malformed_config(tmp_path) -> None:
+    with pytest.raises(TypeError, match="mission.screen"):
+        render_all_figures(figures_out=str(tmp_path), config={"mission": {}})

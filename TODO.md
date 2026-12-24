@@ -40,10 +40,10 @@ Claims that hold today but are not bound by a test that could fail.
 
 | # | Item |
 |---|---|
-| **V1** | **No gate against a hardcoded count decaying in prose.** C1 exists because no test compares a number written in `AGENTS.md` / `README.md` / `docs/*.md` against the value it names. `tests/test_manuscript_variables.py` gates the *manuscript* rigorously (both directions, plus `test_manuscript_token_gate_actually_scans_something` at line 246 guarding against a vacuous scan) — but the agent-facing docs outside `manuscript/` are ungated. **Done when:** a test asserts that no `.md` outside `manuscript/` states a token count, test count, or coverage percentage other than by reference to `docs/_generated/COUNTS.md` — or the counts are removed from prose so the assertion is trivially safe and stays that way. **Demonstrate:** add the token to `AGENTS.md`, run `uv run pytest tests/ -q`, see it fail; revert, see it pass. Do not ship a gate that passes without ever scanning a file — pin it the way line 246 pins the manuscript gate. |
+| **V1** | **No gate against a hardcoded count decaying in prose.** C1 exists because no test compares a number written in `AGENTS.md` / `README.md` / `docs/*.md` against the value it names. `tests/test_manuscript_variables.py` gates the *manuscript* rigorously (both directions, plus `test_manuscript_token_gate_actually_scans_something` at line 246 guarding against a vacuous scan) — but the agent-facing docs outside `docs/manuscript/` are ungated. **Done when:** a test asserts that no `.md` outside `docs/manuscript/` states a token count, test count, or coverage percentage other than by reference to `docs/_generated/COUNTS.md` — or the counts are removed from prose so the assertion is trivially safe and stays that way. **Demonstrate:** add the token to `AGENTS.md`, run `uv run pytest tests/ -q`, see it fail; revert, see it pass. Do not ship a gate that passes without ever scanning a file — pin it the way line 246 pins the manuscript gate. |
 | **V2** | **Three of the five figures assert only that a non-empty PNG appeared.** `tests/test_figures.py:20` (`plot_ndl_curve`), `:35` (`plot_submersible_range`), `:42` (`plot_transmission_loss`) check `os.path.exists` and `getsize > 0` and nothing about what is drawn. The convoy rosette (`:66`) and drift geometry (`:83`) *are* content-bound — those two were hardened after a real regression where the polar plot sampled `coverage_fraction()` one bearing at a time and rendered identically for every screen. The same defect class is still open for the other three: `plot_ndl_curve` could plot a constant and pass. **Done when:** each of the three renders differently for two inputs the underlying domain function distinguishes (e.g. `plot_transmission_loss(f_khz=1.0)` vs `f_khz=100.0` — Thorp absorption differs by orders of magnitude, so identical bytes prove the figure ignores its argument). **Demonstrate:** `uv run pytest tests/test_figures.py -q`, then stub the plotted series to a constant in `src/thunderball/figures.py:73` and confirm the new test fails. |
 | **V3** | **`requires-python = ">=3.10"` is an untested declaration.** `pyproject.toml:16` claims 3.10+; `docs/_generated/COUNTS.md:58` records that every measurement was taken on CPython 3.14.6 / macOS arm64, which is the only interpreter any gate has ever run. `[tool.mypy] python_version = "3.10"` (`pyproject.toml:69`) type-checks *against* 3.10 but never executes on it. **Done when:** either the suite runs on 3.10 (a CI matrix is outside this package — a local `uv run --python 3.10 pytest tests/ -q` would at least bind the floor once) or `pyproject.toml` narrows the floor to a version that has actually been exercised. **Demonstrate:** `uv run --python 3.10 pytest tests/ --cov=src --cov-fail-under=90 -q` green, and record the interpreter in `docs/_generated/COUNTS.md`. |
-| **V4** | **No lint gate on `manuscript/`.** Prose is checked only by the token cross-reference. A broken `@fig:` reference, a dangling heading anchor, or a bib key with no entry in `manuscript/references.bib` passes every gate in this package. Confirmed by grep: no markdownlint, no doc linter, nothing in `scripts/` or `tests/` reads the manuscript except `test_manuscript_variables.py`. **Done when:** a markdown/reference linter runs over `manuscript/*.md` and fails on an unresolved `@fig:`/`@tbl:` label or a citation key absent from `references.bib`. **Demonstrate:** introduce `@fig:nonexistent` in `manuscript/03_results.md`, run the gate, see it fail. |
+| **V4** | **No lint gate on `docs/manuscript/`.** Prose is checked only by the token cross-reference. A broken `@fig:` reference, a dangling heading anchor, or a bib key with no entry in `docs/manuscript/references.bib` passes every gate in this package. Confirmed by grep: no markdownlint, no doc linter, nothing in `scripts/` or `tests/` reads the manuscript except `test_manuscript_variables.py`. **Done when:** a markdown/reference linter runs over `docs/manuscript/*.md` and fails on an unresolved `@fig:`/`@tbl:` label or a citation key absent from `references.bib`. **Demonstrate:** introduce `@fig:nonexistent` in `docs/manuscript/03_results.md`, run the gate, see it fail. |
 | **V5** | **No rendered-PDF check.** Nothing in this package renders the manuscript (confirmed: `scripts/` has no render/pandoc/latex entry point), so a LaTeX-level break surfaces only at compendium build time, outside this tree. **Done when:** either a render smoke test exists here, or `README.md`/`AGENTS.md` states plainly that rendering is the compendium's responsibility so the gap is a known boundary rather than an assumed gate. **Demonstrate:** whichever path is chosen, `uv run pytest tests/ -q` stays green and the claim in prose matches what runs. |
 
 ### Documentation
@@ -80,7 +80,7 @@ work items.
 
 - **Not a certified dive planner.** Air only, no gradient factors, no repetitive
   dives, no gas sharing. The model is representative. Documented in
-  `manuscript/07_scope_and_related_work.md` and `README.md:103-109`.
+  `docs/manuscript/07_scope_and_related_work.md` and `README.md:103-109`.
 - **Multi-diver teams and gas sharing** are out of scope.
 - **Weapon-target assignment and escort-manoeuvre wargaming** are out of scope.
 - **`largest_gap` deliberately does not read a half-angle.** It returns escort
@@ -95,9 +95,9 @@ work items.
   check, not a validation against ZH-L16A tables.** The Navy manual publishes
   limits from its own EL/VVAL-18 lineage, not Bühlmann. The audit forced this
   claim to be softened from "validated against published ZH-L16A bands" to the
-  honest scope now stated in `manuscript/06_reproducibility.md:40-44`,
-  `manuscript/04_conclusion.md:34-36`, and
-  `manuscript/07_scope_and_related_work.md:38-41`. The bands are wide by design;
+  honest scope now stated in `docs/manuscript/06_reproducibility.md:40-44`,
+  `docs/manuscript/04_conclusion.md:34-36`, and
+  `docs/manuscript/07_scope_and_related_work.md:38-41`. The bands are wide by design;
   passing them is weak evidence, and the prose now says so.
 - **`time_to_minimum_separation` returns `inf` whenever the CPA lies outside the
   limit** (`src/thunderball/interdiction_analysis.py:160-161`). That is correct,
@@ -149,7 +149,7 @@ this session.
 
 | Audit finding | Where it now stands |
 |---|---|
-| SEVERE — `largest_gap` reported as "the largest uncovered sector" when it never reads `half_angle_deg` | Split into two functions with cross-referencing docstrings; `largest_uncovered_sector` is the half-angle-aware quantity, and the manuscript now reports `RESULT_UNCOVERED_SECTOR_DEG` (`manuscript/03_results.md:30`, `manuscript/04_conclusion.md:13`) |
+| SEVERE — `largest_gap` reported as "the largest uncovered sector" when it never reads `half_angle_deg` | Split into two functions with cross-referencing docstrings; `largest_uncovered_sector` is the half-angle-aware quantity, and the manuscript now reports `RESULT_UNCOVERED_SECTOR_DEG` (`docs/manuscript/03_results.md:30`, `docs/manuscript/04_conclusion.md:13`) |
 | SEVERE — "checked in both directions" claimed but only the forward direction implemented | `tests/test_manuscript_variables.py:149` `test_no_generated_token_is_orphaned` asserts `set(variables) - referenced == ∅`; `:246` guards both directions against being vacuous |
 | MODERATE — `time_to_minimum_separation` docstring inverted, finite branch meaningless | Rewritten as the hyperbolic range profile (`interdiction_analysis.py:137-169`); oracle test steps the real tracks forward to the returned time |
 | MODERATE — drift computed over the gas-limited rather than planned bottom time | `manuscript_variables.py:156-157` now passes `dive.bottom_minutes / 60.0` into `assess_navigation`; `tests/test_manuscript_variables.py:230-244` asserts the two durations are distinguishable and that the token matches the planned one |
@@ -159,7 +159,7 @@ this session.
 
 | Finding | Where it now stands |
 |---|---|
-| **Byte-identical regeneration was false.** `manuscript_variables.py` defaulted `GENERATION_TIMESTAMP` to `datetime.now(timezone.utc)`, so every run of `scripts/z_generate_manuscript_variables.py` rewrote `output/data/manuscript_variables.json` with different bytes (two runs a second apart hashed `ef72f22d…` and `06dde2df…`) while the manuscript, `AGENTS.md`, and `docs/architecture.md` all claimed no wall-clock dependence. The existing token tests injected a fixed `now`, so they could never see it. | The stamp now comes from the committed `paper.date` in `manuscript/config.yaml` via `manuscript_variables.generation_timestamp()`; `--now` remains an explicit override and is no longer needed for determinism. `tests/test_regeneration_determinism.py` runs the real CLI twice, 1.05 s apart, with no override and compares every written byte of the JSON and all five PNGs — proven failable by temporarily restoring the wall clock (3 tests red). Prose in `manuscript/06_reproducibility.md`, `AGENTS.md`, `docs/architecture.md`, `docs/agent_instructions.md`, `docs/testing_philosophy.md`, `scripts/README.md`, and `scripts/CONVENTIONS.md` updated to state what actually runs. |
+| **Byte-identical regeneration was false.** `manuscript_variables.py` defaulted `GENERATION_TIMESTAMP` to `datetime.now(timezone.utc)`, so every run of `scripts/z_generate_manuscript_variables.py` rewrote `output/data/manuscript_variables.json` with different bytes (two runs a second apart hashed `ef72f22d…` and `06dde2df…`) while the manuscript, `AGENTS.md`, and `docs/architecture.md` all claimed no wall-clock dependence. The existing token tests injected a fixed `now`, so they could never see it. | The stamp now comes from the committed `paper.date` in `docs/manuscript/config.yaml` via `manuscript_variables.generation_timestamp()`; `--now` remains an explicit override and is no longer needed for determinism. `tests/test_regeneration_determinism.py` runs the real CLI twice, 1.05 s apart, with no override and compares every written byte of the JSON and all five PNGs — proven failable by temporarily restoring the wall clock (3 tests red). Prose in `docs/manuscript/06_reproducibility.md`, `AGENTS.md`, `docs/architecture.md`, `docs/agent_instructions.md`, `docs/testing_philosophy.md`, `scripts/README.md`, and `scripts/CONVENTIONS.md` updated to state what actually runs. |
 ## Round-2 (2026-08-06)
 
 Deep-improvement pass: hostile review of the code plus a manuscript depth pass.
@@ -184,14 +184,14 @@ D1, and added a NaN-hardening defect fix plus a cross-module drift guard.
 
 ### Manuscript improvements
 
-- **New section `manuscript/08_discussion.md`** — "Discussion and Uncertainty": an
+- **New section `docs/manuscript/08_discussion.md`** — "Discussion and Uncertainty": an
   honest per-capability statement of where each of the six models' idealising
   assumptions break and how the reported precision differs from accuracy,
   referencing live `{{RESULT_*}}`/`{{CONFIG_*}}` tokens throughout. Argues the
   central result (decompression, not gas, binds — `RESULT_DIVE_BINDING_CONSTRAINT`)
   is the *most robust* finding because the two limits are more than a factor of
   two apart, not a borderline tie.
-- **Verdict summary table** added at the top of `manuscript/03_results.md` —
+- **Verdict summary table** added at the top of `docs/manuscript/03_results.md` —
   one row per capability, every cell a live token (NDL, air limit, binding
   constraint, convoy score, sonar range, drift, interdiction status).
 - **`01_introduction.md`** roadmap now cites `@sec:discussion`; `03_results.md`

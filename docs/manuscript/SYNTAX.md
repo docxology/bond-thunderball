@@ -9,7 +9,7 @@ not live tokens.
 Manuscript prose uses `{{TOKEN_NAME}}`. Values are computed by
 `src/thunderball/manuscript_variables.py::generate_variables()`. Prefixes:
 
-- `CONFIG_*` — parameters read verbatim from `manuscript/config.yaml`.
+- `CONFIG_*` — parameters read verbatim from `docs/manuscript/config.yaml`.
 - `RESULT_*` — values derived deterministically by the domain modules.
 - `MISSION_*`, `PYTHON_VERSION`, `GENERATION_TIMESTAMP` — identity/environment.
 

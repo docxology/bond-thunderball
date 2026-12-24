@@ -9,7 +9,7 @@ Manuscript title: *Thunderball: DISCO VOLANTE — Special-Agent Mission Software
 ## Current record
 
 The maintained manuscript source is this directory, `docs/manuscript/`, moved
-from the repository root `manuscript/` on 2026-12-11. At revision
+from the former top-level location on 2026-12-11. At revision
 `ed76a797a171ff60ae6730b7206194f2d9fea34c` it holds 18 tracked files: the
 numbered sections `00_abstract.md` through `08_discussion.md` plus
 `99_references.md`, `config.yaml` (paper metadata and `mission:` parameters),

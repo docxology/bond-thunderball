@@ -171,7 +171,9 @@ def test_manuscript_crossref_labels_resolve() -> None:
 
 def test_manuscript_citation_keys_resolve() -> None:
     """The done-when for V4: a citation key absent from references.bib fails."""
-    bib = (PROJECT_ROOT / "docs" / "manuscript" / "references.bib").read_text(encoding="utf-8")
+    bib = (PROJECT_ROOT / "docs" / "manuscript" / "references.bib").read_text(
+        encoding="utf-8"
+    )
     bib_keys = set(re.findall(r"@\w+\{([^,]+),", bib))
     cited: set[str] = set()
     for section in _numbered_sections():
@@ -180,3 +182,52 @@ def test_manuscript_citation_keys_resolve() -> None:
     assert len(bib_keys) >= 5, sorted(bib_keys)
     missing = sorted(k for k in cited if k not in bib_keys)
     assert not missing, f"citation keys with no bib entry: {missing}"
+
+
+# ---------------------------------------------------------------------------
+# V5 — no stale root-relative ``manuscript/`` paths after the move
+# ---------------------------------------------------------------------------
+
+STALE_MANUSCRIPT_PATH = re.compile(r"(?<![\w/])manuscript/")
+
+
+def _stale_path_scan_files() -> list[Path]:
+    files = [
+        PROJECT_ROOT / "AGENTS.md",
+        PROJECT_ROOT / "README.md",
+        PROJECT_ROOT / "TODO.md",
+    ]
+    for folder in ("docs", "src", "data", "scripts", "tests"):
+        for path in sorted((PROJECT_ROOT / folder).rglob("*")):
+            if path.is_file() and path.suffix in {".md", ".py"}:
+                files.append(path)
+    return sorted(set(files))
+
+
+def test_no_stale_top_level_manuscript_paths() -> None:
+    """The manuscript lives in ``docs/manuscript/``; a bare ``manuscript/...``
+    reference from the repository root points at a directory that is gone."""
+    assert STALE_MANUSCRIPT_PATH.search("see manuscript/config.yaml")
+    assert not STALE_MANUSCRIPT_PATH.search("see docs/manuscript/config.yaml")
+    this_file = Path(__file__).resolve()
+    scanned = 0
+    offenders: list[str] = []
+    for path in _stale_path_scan_files():
+        if path.resolve() == this_file:
+            continue
+        if path == PROJECT_ROOT / "docs" / "README.md":
+            # Written relative to docs/; its `manuscript/...` cells resolve
+            # to docs/manuscript/ from that directory.
+            continue
+        scanned += 1
+        text = path.read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            if STALE_MANUSCRIPT_PATH.search(line):
+                offenders.append(
+                    f"{path.relative_to(PROJECT_ROOT)}:{lineno}: {line.strip()}"
+                )
+    assert scanned >= 10
+    assert not offenders, (
+        "stale top-level manuscript/ path (the manuscript moved to "
+        "docs/manuscript/):\n" + "\n".join(offenders)
+    )
