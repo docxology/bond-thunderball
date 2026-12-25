@@ -45,10 +45,6 @@ __all__ = [
 #: Output directory for figures, relative to the package root.
 FIGURES_OUT = "output/figures"
 
-#: Flagship recovery-dive parameters used for figure defaults (cylinder litres,
-#: fill bar, SAC L/min, working depth m). Mirrors ``docs/manuscript/config.yaml``.
-FLAGSHIP_DIVE = (12.0, 207.0, 20.0, 40.0)
-
 
 def _out_path(figures_out: str, name: str) -> str:
     os.makedirs(figures_out, exist_ok=True)
@@ -68,19 +64,21 @@ def _section(config: dict[str, Any] | None, name: str) -> dict[str, Any]:
     return section
 
 
-def _flagship_bottom_hours() -> float:
+def _flagship_bottom_hours(config: dict[str, Any] | None = None) -> float:
     """Planned bottom time (hours) of the flagship recovery profile.
 
     ``plan_dive`` flies ``min(air limit, NDL)``, so this is the time the team
     is actually in the water — the decompression limit for this profile, not
-    the longer air-budget limit it never gets to fly.
+    the longer air-budget limit it never gets to fly. The recovery parameters
+    come from ``mission.recovery`` in the supplied config (or the committed
+    manuscript config when omitted).
     """
-    capacity_l, fill_bar, sac_lmin, depth_m = FLAGSHIP_DIVE
+    recovery = _section(config, "recovery")
     plan = plan_dive(
-        depth_m=depth_m,
-        cylinder_capacity_l=capacity_l,
-        fill_pressure_bar=fill_bar,
-        sac_rate_lmin=sac_lmin,
+        depth_m=float(recovery["depth_m"]),
+        cylinder_capacity_l=float(recovery["cylinder_capacity_l"]),
+        fill_pressure_bar=float(recovery["fill_pressure_bar"]),
+        sac_rate_lmin=float(recovery["sac_rate_lmin"]),
     )
     return plan.bottom_minutes / 60.0
 
@@ -270,7 +268,7 @@ def plot_drift_geometry(
             else drift_knots
         )
     if duration_h is None:
-        duration_h = _flagship_bottom_hours()
+        duration_h = _flagship_bottom_hours(config)
     cur_e, cur_n = drift_vector(set_deg, drift_knots)
     arrow_e = cur_e * duration_h
     arrow_n = cur_n * duration_h
@@ -365,6 +363,7 @@ def render_all_figures(
             set_deg=float(navigation["current_set_deg"]),
             drift_knots=float(navigation["current_drift_knots"]),
             figures_out=figures_out,
+            config=cfg,
         ),
     ]
     return paths

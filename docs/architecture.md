@@ -56,6 +56,7 @@ manuscript token generator calls, so the two cannot drift.
 | Module | Role |
 |---|---|
 | `manuscript_variables.py` | Loads `docs/manuscript/config.yaml`, re-runs the same domain calls the mission makes, and returns the full token → string map (live count in `docs/_generated/COUNTS.md`; do not restate it here). May import `yaml`. |
+| `manuscript_render.py` | Materialises the token-hydrated section tree under `output/manuscript/` and drives Pandoc with `pandoc-crossref` and `--citeproc` to build the PDF. |
 | `figures.py` | Renders the five concept figures with matplotlib into `output/figures/`. Every curve is evaluated from the domain math; figure defaults standing in for mission parameters are computed (see `_flagship_bottom_hours`), not pinned to literals. |
 
 ### scripts/

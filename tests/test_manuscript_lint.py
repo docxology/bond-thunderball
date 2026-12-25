@@ -141,6 +141,18 @@ def test_no_measured_metric_decays_in_agent_facing_prose() -> None:
     )
 
 
+def test_methodology_sonar_transmission_loss_uses_the_metre_reference() -> None:
+    """The documented TL formula must match sonar_detection.transmission_loss:
+    spherical spreading referenced to 1 m plus absorption in km (issue #25)."""
+    text = (PROJECT_ROOT / "docs" / "manuscript" / "02_methodology.md").read_text(
+        encoding="utf-8"
+    )
+    assert "20 log10(R_m / 1 m)" in text
+    assert "R_km = 1.852 R_nm" in text
+    assert "R_m = 1000 R_km" in text
+    assert "20 log10(r) + alpha(f) r" not in text
+
+
 # ---------------------------------------------------------------------------
 # V4 — manuscript cross-references resolve
 # ---------------------------------------------------------------------------

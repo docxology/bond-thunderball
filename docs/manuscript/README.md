@@ -58,27 +58,27 @@ hardcoded numbers.
 ## Rendering
 
 `scripts/z_generate_manuscript_variables.py` writes
-`output/data/manuscript_variables.json` and renders the figures.
+`output/data/manuscript_variables.json` and renders the five figures into
+`output/figures/`.
 
-## Render
-
-Render the hydrated sections to a PDF with Pandoc and XeLaTeX:
+`scripts/render_manuscript.py` builds the PDF in one step:
 
 ```bash
-cd docs/manuscript
-pandoc --standalone --fail-if-warnings --pdf-engine=xelatex \
-  --metadata-file=config.yaml \
-  --citeproc --bibliography=references.bib \
-  [0-9][0-9]_*.md -o working-draft.pdf
+uv run python scripts/render_manuscript.py
 ```
 
-Prerequisites: Pandoc with `--citeproc`, a XeLaTeX installation, plus
-`config.yaml` and `references.bib` in this directory. Output:
-`docs/manuscript/working-draft.pdf`.
+It materialises a token-hydrated tree under `output/manuscript/` — the
+numbered sections, `figures/`, `references.bib`, and `config.yaml` — and
+invokes Pandoc with `--fail-if-warnings`, `--filter pandoc-crossref`, and
+`--citeproc` to produce `output/manuscript/working-draft.pdf`. Pass
+`--hydrate-only` to write the hydrated tree without invoking Pandoc.
+
+Prerequisites: Pandoc, `pandoc-crossref`, and a XeLaTeX installation.
 
 ## Generated output and fixture roles
 
-`output/manuscript/` (when present) is the generated render target: the
-token-hydrated copies written by that script. It is git-ignored, regenerable
-output and never a source copy — edit the sections here, not there. This
-repository carries no `_template_resources/` or other fixture manuscript tree.
+`output/manuscript/` is the generated render tree written by
+`scripts/render_manuscript.py`: the token-hydrated section copies, the figures
+they reference, and the rendered PDF. It is git-ignored, regenerable output
+and never a source copy — edit the sections here, not there. This repository
+carries no `_template_resources/` or other fixture manuscript tree.

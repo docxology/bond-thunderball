@@ -140,6 +140,26 @@ def test_assess_navigation_canonical() -> None:
     assert nav.end_north_nm > 0.0  # heading north-west on the return leg
 
 
+def test_assess_navigation_endpoint_follows_the_steered_heading() -> None:
+    """Regression for #23: the reported endpoint must be the position reached
+    by steering heading_to_steer_deg, and it must lie on the desired track."""
+    track = 315.0
+    nav = assess_navigation(track, 4.0, 90.0, 0.8, 0.413, 1.0)
+    expected_e, expected_n = dead_reckon(
+        0.0, 0.0, nav.heading_to_steer_deg, 4.0, 0.413, 90.0, 0.8
+    )
+    assert nav.end_east_nm == pytest.approx(expected_e)
+    assert nav.end_north_nm == pytest.approx(expected_n)
+    assert cross_track_error(
+        nav.end_east_nm, nav.end_north_nm, 0.0, 0.0, track
+    ) == pytest.approx(0.0, abs=1e-9)
+
+
+def test_assess_navigation_raises_when_the_track_is_unachievable() -> None:
+    with pytest.raises(ValueError, match="track not achievable"):
+        assess_navigation(0.0, 1.5, 90.0, 2.0, 0.5, 1.0)
+
+
 def test_assess_navigation_raises_on_bad_args() -> None:
     with pytest.raises(ValueError):
         assess_navigation(315.0, 0.0, 90.0, 0.8, 0.4, 1.0)

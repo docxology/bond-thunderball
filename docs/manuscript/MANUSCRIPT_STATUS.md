@@ -21,9 +21,10 @@ models and their measured outputs, not a publication edition.
 ## Location
 
 `docs/manuscript/` — canonical and maintained. The data-role counterpart is the
-generated render tree `output/manuscript/` (written when the render script
-runs), which is git-ignored output and never a source copy; this repository has
-no `_template_resources/` fixture.
+generated render tree `output/manuscript/`, written by
+`scripts/render_manuscript.py` (token-hydrated sections, figures, and the
+rendered PDF), which is git-ignored output and never a source copy; this
+repository has no `_template_resources/` fixture.
 
 ## Evidence boundary
 

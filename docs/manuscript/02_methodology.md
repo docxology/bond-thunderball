@@ -100,7 +100,8 @@ Detection modelling in `src/thunderball/sonar_detection.py` uses the passive
 sonar equation. **Thorp absorption** gives the frequency-dependent seawater
 attenuation (`alpha(f) = 0.11 f²/(1+f²) + 44 f²/(4100+f²) + 2.75e-4 f² + 0.003`
 dB/km), and **transmission loss** combines spherical spreading with
-absorption: `TL(r) = 20 log10(r) + alpha(f) r` (@fig:sonar). The **signal
+absorption: `TL(R) = 20 log10(R_m / 1 m) + alpha(f) R_km`, with
+`R_km = 1.852 R_nm` and `R_m = 1000 R_km` (@fig:sonar). The **signal
 excess** `SE = SL - TL - (NL - DI) - DT` is the detection margin; the
 **detection range** is where `SE` crosses zero, located by bounded bisection.
 

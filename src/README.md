@@ -26,6 +26,8 @@ Three modules sit around them:
 - `manuscript_variables.py` — hydrates the manuscript's `{{TOKEN}}` variables from
   `docs/manuscript/config.yaml` and the demo inputs, through the domain core.
 - `figures.py` — renders the five concept figures into `output/figures/`.
+- `manuscript_render.py` — materialises the hydrated section tree under `output/manuscript/` and
+  drives Pandoc with `pandoc-crossref` to render the PDF.
 
 ## How to read it
 
