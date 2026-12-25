@@ -89,9 +89,15 @@ def test_drift_geometry_duration_defaults_to_the_domain_bottom_time(
     it must be the *planned* bottom time the team actually flies, min(air,
     NDL), not the longer air-budget limit decompression pre-empts."""
     from thunderball.dive_planner import bottom_time_from_air, plan_dive
-    from thunderball.figures import FLAGSHIP_DIVE, _flagship_bottom_hours
+    from thunderball.figures import _flagship_bottom_hours
+    from thunderball.manuscript_variables import load_mission_config
 
-    capacity_l, fill_bar, sac_lmin, depth_m = FLAGSHIP_DIVE
+    root = Path(__file__).resolve().parent.parent
+    recovery = load_mission_config(root)["mission"]["recovery"]
+    capacity_l = float(recovery["cylinder_capacity_l"])
+    fill_bar = float(recovery["fill_pressure_bar"])
+    sac_lmin = float(recovery["sac_rate_lmin"])
+    depth_m = float(recovery["depth_m"])
     plan = plan_dive(
         depth_m=depth_m,
         cylinder_capacity_l=capacity_l,
@@ -148,25 +154,20 @@ def test_transmission_loss_depends_on_frequency(tmp_path) -> None:
 
 
 def test_figures_flagship_dive_binds_to_config(tmp_path) -> None:
-    """Cross-module drift guard: figures.py's default flagship dive tuple must
-    agree with docs/manuscript/config.yaml and with the manuscript's planned
-    bottom time, so the drift figure cannot silently move off the manuscript."""
+    """Cross-module drift guard: the drift figure's default dive profile must
+    come from docs/manuscript/config.yaml and agree with the manuscript's
+    planned bottom time, so the figure cannot silently move off the manuscript."""
     from thunderball.dive_planner import plan_dive
-    from thunderball.figures import FLAGSHIP_DIVE, _flagship_bottom_hours
+    from thunderball.figures import _flagship_bottom_hours
     from thunderball.manuscript_variables import generate_variables, load_mission_config
 
     PACKAGE_ROOT = Path(__file__).resolve().parent.parent
-    capacity_l, fill_bar, sac_lmin, depth_m = FLAGSHIP_DIVE
     recovery = load_mission_config(PACKAGE_ROOT)["mission"]["recovery"]
-    assert float(recovery["depth_m"]) == depth_m
-    assert float(recovery["cylinder_capacity_l"]) == capacity_l
-    assert float(recovery["fill_pressure_bar"]) == fill_bar
-    assert float(recovery["sac_rate_lmin"]) == sac_lmin
     plan = plan_dive(
-        depth_m=depth_m,
-        cylinder_capacity_l=capacity_l,
-        fill_pressure_bar=fill_bar,
-        sac_rate_lmin=sac_lmin,
+        depth_m=float(recovery["depth_m"]),
+        cylinder_capacity_l=float(recovery["cylinder_capacity_l"]),
+        fill_pressure_bar=float(recovery["fill_pressure_bar"]),
+        sac_rate_lmin=float(recovery["sac_rate_lmin"]),
     )
     assert _flagship_bottom_hours() == plan.bottom_minutes / 60.0
     variables = generate_variables(project_root=PACKAGE_ROOT)
@@ -175,6 +176,35 @@ def test_figures_flagship_dive_binds_to_config(tmp_path) -> None:
     assert _flagship_bottom_hours() == pytest.approx(
         float(variables["RESULT_DIVE_BOTTOM_MIN"]) / 60.0, abs=5e-3
     )
+
+
+def test_drift_geometry_duration_follows_recovery_config(tmp_path) -> None:
+    """Changing mission.recovery in the config passed to render_all_figures
+    must change the drift figure (the residual of issue #19)."""
+    from copy import deepcopy
+
+    from thunderball.figures import _flagship_bottom_hours
+    from thunderball.manuscript_variables import load_mission_config
+
+    root = Path(__file__).resolve().parent.parent
+    base = deepcopy(load_mission_config(root))
+    changed = deepcopy(base)
+    changed["mission"]["recovery"]["depth_m"] = 30.0
+    changed["mission"]["recovery"]["sac_rate_lmin"] = 30.0
+    assert _flagship_bottom_hours(base) != _flagship_bottom_hours(changed)
+    first = plot_drift_geometry(
+        set_deg=90.0,
+        drift_knots=0.8,
+        figures_out=str(tmp_path / "base"),
+        config=base,
+    )
+    second = plot_drift_geometry(
+        set_deg=90.0,
+        drift_knots=0.8,
+        figures_out=str(tmp_path / "changed"),
+        config=changed,
+    )
+    assert Path(first).read_bytes() != Path(second).read_bytes()
 
 
 def _modified_config() -> dict[str, Any]:
@@ -190,6 +220,7 @@ def _modified_config() -> dict[str, Any]:
     config["mission"]["sonar"]["f_khz"] = 5.0
     config["mission"]["sonar"]["sl_db"] = 140.0
     config["mission"]["navigation"]["current_set_deg"] = 10.0
+    config["mission"]["recovery"]["depth_m"] = 30.0
     return config
 
 

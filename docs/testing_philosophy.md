@@ -63,6 +63,7 @@ The rules that follow from that:
 | `test_interdiction_analysis.py` | CPA/TCPA geometry, penetration time, all three verdicts including the penetration-time branch, full assessment |
 | `test_mission.py` | Provider lifecycle, discovery by slug, registries, gadget registration, determinism, and agreement between the adapter's reported numbers and a direct domain call |
 | `test_manuscript_variables.py` | Token computation, config error paths, agreement with the domain core, the live token cross-reference gate, and a non-vacuity check on that gate |
+| `test_manuscript_render.py` | Token hydration, materialisation of the render tree, and the Pandoc PDF build |
 | `test_figures.py` | Figure generation writes valid PNGs; the convoy rosette actually varies with the screen it is given; the drift figure's default duration comes from the dive math |
 | `test_scripts_smoke.py` | Subprocess runs of every thin CLI, plus a probe that importing the pure core does not pull `bond_api` into `sys.modules` |
 | `test_regeneration_determinism.py` | Two full runs of the real hydration CLI, more than a clock tick apart with no clock override, compared byte for byte; plus the committed-date derivation of `GENERATION_TIMESTAMP` and its error paths |

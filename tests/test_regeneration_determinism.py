@@ -50,12 +50,18 @@ def _run_generator() -> None:
 
 
 def _artifact_digests() -> dict[str, str]:
-    """SHA-256 of every persisted artifact under ``output/``."""
+    """SHA-256 of the hydration CLI's artifacts under ``output/``.
+
+    Scoped to ``output/data`` and ``output/figures`` so an unrelated render
+    tree under ``output/manuscript`` (built by ``scripts/render_manuscript.py``)
+    cannot be mistaken for one of the five regenerated figures.
+    """
     digests: dict[str, str] = {}
-    for path in sorted(OUTPUT_ROOT.rglob("*")):
-        if path.is_file():
-            key = str(path.relative_to(OUTPUT_ROOT))
-            digests[key] = hashlib.sha256(path.read_bytes()).hexdigest()
+    for folder in (OUTPUT_ROOT / "data", OUTPUT_ROOT / "figures"):
+        for path in sorted(folder.rglob("*")):
+            if path.is_file():
+                key = str(path.relative_to(OUTPUT_ROOT))
+                digests[key] = hashlib.sha256(path.read_bytes()).hexdigest()
     return digests
 
 

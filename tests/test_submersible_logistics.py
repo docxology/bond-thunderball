@@ -44,6 +44,18 @@ def test_endurance_rejects_nonpositive_energy() -> None:
         endurance_hours(0.0, 5.0, 0.035)
 
 
+def test_endurance_and_range_reject_zero_power() -> None:
+    """Regression for #26: zero speed with no hotel load draws zero power,
+    which must raise ValueError rather than ZeroDivisionError."""
+    with pytest.raises(ValueError, match="power must be positive"):
+        endurance_hours(100.0, 0.0, 0.035, hotel_kw=0.0)
+    with pytest.raises(ValueError, match="power must be positive"):
+        range_nm(100.0, 0.0, 0.035, hotel_kw=0.0)
+    # Zero speed with a hotel load remains well defined (zero range).
+    assert endurance_hours(100.0, 0.0, 0.035, hotel_kw=2.0) == pytest.approx(50.0)
+    assert range_nm(100.0, 0.0, 0.035, hotel_kw=2.0) == pytest.approx(0.0)
+
+
 def test_range_is_speed_times_endurance() -> None:
     r = range_nm(400.0, 5.0, 0.035, hotel_kw=2.0)
     e = endurance_hours(400.0, 5.0, 0.035, hotel_kw=2.0)

@@ -16,8 +16,13 @@ is already correct.
 | `run_mission.py` | all five | `bond_api.protocol.run_mission` |
 | `render_figures.py` | figures | `thunderball.figures.render_all_figures` |
 | `z_generate_manuscript_variables.py` | tokens | `thunderball.manuscript_variables.generate_variables` |
+| `render_manuscript.py` | manuscript PDF | `thunderball.manuscript_render.render_manuscript` |
 
 Run from the package root (`uv run python scripts/<name>.py`).
+
+`render_manuscript.py` materialises the hydrated section tree under
+`output/manuscript/` and renders `output/manuscript/working-draft.pdf` with
+Pandoc; pass `--hydrate-only` to stop before the PDF step.
 
 `z_generate_manuscript_variables.py` writes `output/data/manuscript_variables.json`
 and renders the concept figures. Regeneration is byte-identical with no flag —

@@ -65,16 +65,32 @@ def power_kw(speed_knots: float, drag_coeff: float, hotel_kw: float = 0.0) -> fl
 def endurance_hours(
     energy_kwh: float, speed_knots: float, drag_coeff: float, hotel_kw: float = 0.0
 ) -> float:
-    """Hours the powerplant can sustain ``speed_knots`` on ``energy_kwh``."""
+    """Hours the powerplant can sustain ``speed_knots`` on ``energy_kwh``.
+
+    Raises:
+        ValueError: If any argument is negative or non-finite, if
+            ``energy_kwh`` is zero, or if ``speed_knots`` and ``hotel_kw`` are
+            both zero (the power draw is zero, so the endpoint is undefined).
+    """
     _require_positive(energy_kwh, "energy_kwh")
     p = power_kw(speed_knots, drag_coeff, hotel_kw)
+    if p <= 0.0:
+        raise ValueError(
+            "power must be positive: speed_knots and hotel_kw are both zero"
+        )
     return energy_kwh / p
 
 
 def range_nm(
     energy_kwh: float, speed_knots: float, drag_coeff: float, hotel_kw: float = 0.0
 ) -> float:
-    """Nautical-mile range at ``speed_knots`` on ``energy_kwh``."""
+    """Nautical-mile range at ``speed_knots`` on ``energy_kwh``.
+
+    Raises:
+        ValueError: If any argument is negative or non-finite, if
+            ``energy_kwh`` is zero, or if ``speed_knots`` and ``hotel_kw`` are
+            both zero (the power draw is zero, so the endpoint is undefined).
+    """
     e = endurance_hours(energy_kwh, speed_knots, drag_coeff, hotel_kw)
     return speed_knots * e
 

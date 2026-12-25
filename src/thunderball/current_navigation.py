@@ -188,20 +188,20 @@ def assess_navigation(
     start_east_nm: float = 0.0,
     start_north_nm: float = 0.0,
 ) -> NavAssessment:
-    """Full navigation assessment: DR position, drift, and steer solution."""
+    """Full navigation assessment: steered DR position, drift, and steer solution."""
     _require_positive(speed_knots, "speed_knots")
     _require_positive(recovery_radius_nm, "recovery_radius_nm")
+    heading = course_to_steer(desired_track_deg, speed_knots, set_deg, drift_knots)
     end_e, end_n = dead_reckon(
         start_east_nm,
         start_north_nm,
-        desired_track_deg,
+        heading,
         speed_knots,
         duration_h,
         set_deg,
         drift_knots,
     )
     swept = drift_distance(drift_knots, duration_h)
-    heading = course_to_steer(desired_track_deg, speed_knots, set_deg, drift_knots)
     gs = ground_speed(desired_track_deg, speed_knots, set_deg, drift_knots)
     return NavAssessment(
         end_east_nm=end_e,
