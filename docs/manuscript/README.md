@@ -75,6 +75,14 @@ invokes Pandoc with `--fail-if-warnings`, `--filter pandoc-crossref`, and
 
 Prerequisites: Pandoc, `pandoc-crossref`, and a XeLaTeX installation.
 
+Source links use the hydrated-tree path `figures/<name>.png`; deterministic
+snapshots are committed under `docs/manuscript/figures/` so raw Markdown links
+resolve in a clean checkout. Regenerate them with:
+
+```bash
+uv run python -c "from thunderball.figures import render_all_figures; render_all_figures(figures_out='docs/manuscript/figures')"
+```
+
 ## Generated output and fixture roles
 
 `output/manuscript/` is the generated render tree written by
