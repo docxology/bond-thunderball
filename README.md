@@ -150,3 +150,7 @@ Canonical remote: <https://github.com/docxology/bond-thunderball> (`origin`,
 default branch `main`). The package's original home was
 `projects/working/bond/thunderball/` in the BOND suite monorepo; this repository
 is the standalone copy — see [`STANDALONE.md`](STANDALONE.md).
+
+## Repository standard
+
+- License: see [LICENSE](LICENSE).

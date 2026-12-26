@@ -76,3 +76,9 @@ mission:
     screen_radius_nm: 2.0
     min_separation_nm: 1.0
     reaction_time_h: 0.05
+files:
+  - 01_introduction.md
+  - 02_methods.md
+  - 04_discussion.md
+  - 07_scope_and_related_work.md
+  - 99_references.md
