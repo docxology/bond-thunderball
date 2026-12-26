@@ -37,3 +37,5 @@ passive sonar, set-and-drift navigation, and convoy interdiction. A thin
 same domain calls into the manuscript's tokens and figures, so the prose cannot
 drift from the code. Nothing is mocked, nothing is random, and every number in
 the manuscript is computed.
+
+- [API reference](api/README.md) — generated package and mission-domain API index in [api/index.md](api/index.md).

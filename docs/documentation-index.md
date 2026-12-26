@@ -10,7 +10,7 @@
 | [guides/testing.md](guides/testing.md) | Tests and CI |
 | [guides/manuscript-rendering.md](guides/manuscript-rendering.md) | Manuscript validation and rendering |
 | [guides/versioning-and-releases.md](guides/versioning-and-releases.md) | Versioning and releases |
-| [manuscript/README.md](manuscript/README.md) | Manuscript build instructions |
+| [docs/manuscript/README.md](../docs/manuscript/README.md) | Manuscript build instructions |
 | [api/README.md](api/README.md) | API reference overview |
 | [api/index.md](api/index.md) | API index |
 | [releases/v0.1.0.md](releases/v0.1.0.md) | Release notes v0.1.0 |
