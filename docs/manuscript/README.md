@@ -19,6 +19,13 @@ manuscript-specific editing (tokens, figures, cross-references).
 | [`08_discussion.md`](08_discussion.md) | Discussion and Uncertainty |
 | [`99_references.md`](99_references.md) | References |
 
+The `files` list in [config.yaml](config.yaml) follows this order. To check
+the DISCO VOLANTE sections with PyYAML installed, run
+`PYTHONPATH=src python .github/scripts/check_manuscript.py` from the project
+root. It checks substitutions in memory and hashes the original sources.
+Use `python scripts/render_manuscript.py --hydrate-only` in the installed
+project environment to build the section and figure tree without Pandoc.
+
 ## Sidecars
 
 | File | Role |

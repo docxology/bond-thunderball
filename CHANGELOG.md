@@ -6,6 +6,14 @@ All notable changes to `bond-thunderball` are documented here. The format follow
 
 ## [Unreleased]
 
+### Fixed
+
+- Pin the CI protocol dependency to the reviewed `bond-api` 0.1.0 revision
+  and verify its commit before installing the locked environment.
+- Restored the ten DISCO VOLANTE sections in publication order and removed
+  two generic sections from the render tree. The manuscript checker now
+  validates computed substitutions while retaining source hashes.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

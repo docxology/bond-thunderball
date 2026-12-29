@@ -77,8 +77,13 @@ mission:
     min_separation_nm: 1.0
     reaction_time_h: 0.05
 files:
+  - 00_abstract.md
   - 01_introduction.md
-  - 02_methods.md
-  - 04_discussion.md
+  - 02_methodology.md
+  - 03_results.md
+  - 04_conclusion.md
+  - 05_experimental_setup.md
+  - 06_reproducibility.md
   - 07_scope_and_related_work.md
+  - 08_discussion.md
   - 99_references.md
