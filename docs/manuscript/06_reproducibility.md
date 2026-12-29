@@ -10,7 +10,7 @@ DISCO VOLANTE is deterministic by construction:
   the same bytes with no flag; `--now` exists only to pin a different value
   deliberately. The one environment-derived token is `PYTHON_VERSION`, so the
   byte-identical claim holds for a fixed interpreter.
-* **Computed tokens** — every `{{RESULT_*}}` value in this manuscript is
+* **Computed tokens** — every value with a `RESULT_` token prefix is
   recomputed from `src/` domain math, never hand-authored.
 * **Provenance** — every `MissionOutcome` carries a fixed input hash and seed,
   so an outcome can be audited without re-running the film.

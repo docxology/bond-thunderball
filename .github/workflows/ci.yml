@@ -16,7 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check out the public bond-api protocol sibling
-        run: git clone --depth 1 https://github.com/docxology/bond-api.git ../bond-api
+        env:
+          BOND_API_REVISION: 75912c80c5c011af0a3902aefc7284cf5cae5187
+        run: |
+          git init -q ../bond-api
+          git -C ../bond-api fetch --depth 1 --no-tags https://github.com/docxology/bond-api.git "$BOND_API_REVISION"
+          git -C ../bond-api checkout --detach FETCH_HEAD
+          test "$(git -C ../bond-api rev-parse HEAD)" = "$BOND_API_REVISION"
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.11"

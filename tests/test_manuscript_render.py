@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 from thunderball.manuscript_render import (
     hydrate_section,
@@ -37,10 +40,15 @@ def test_prepare_manuscript_writes_hydrated_sections_and_figures(tmp_path) -> No
     written = prepare_manuscript(
         PROJECT_ROOT, out_dir=out, figures_dir=tmp_path / "figures"
     )
-    assert len(written) >= 10
-    names = [path.name for path in written]
-    assert "00_abstract.md" in names
-    assert "99_references.md" in names
+    guide = PROJECT_ROOT / "docs" / "manuscript" / "README.md"
+    sections = re.findall(
+        r"^\| \[.*?\]\(([0-9]{2}_[a-z_]+\.md)\) \|",
+        guide.read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+    assert len(sections) == 10
+    config = yaml.safe_load((out / "config.yaml").read_text(encoding="utf-8"))
+    assert config["files"] == sections == [path.name for path in written]
 
     abstract = (out / "00_abstract.md").read_text(encoding="utf-8")
     assert "{{" not in abstract
@@ -102,3 +110,30 @@ def test_render_manuscript_produces_a_warning_free_pdf(tmp_path) -> None:
         assert "@fig:" not in text
         assert "@sec:" not in text
         assert "Figure 1" in text
+
+
+def test_source_check_rejects_unknown_tokens(tmp_path: Path) -> None:
+    """Validate real templates, then introduce an unknown token in a real section."""
+    source = PROJECT_ROOT / "docs" / "manuscript"
+    copy = shutil.copytree(source, tmp_path / "docs" / "manuscript")
+    checker = PROJECT_ROOT / ".github" / "scripts" / "check_manuscript.py"
+
+    def check() -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(checker), "--root", str(tmp_path)],
+            env={**os.environ, "PYTHONPATH": str(PROJECT_ROOT / "src")},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    valid = check()
+    assert valid.returncode == 0, valid.stdout + valid.stderr
+    section = copy / "03_results.md"
+    original = section.read_text(encoding="utf-8")
+    assert "{{" in original
+    section.write_text(original + "\n{{UNKNOWN_RESULT}}\n", encoding="utf-8")
+    invalid = check()
+    assert invalid.returncode == 1
+    assert "manuscript.placeholders" in invalid.stderr
+    assert section.name in invalid.stdout
